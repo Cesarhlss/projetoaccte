@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_DATABASE: backend_database
+      MYSQL_ROOT_PASSWORD: root_password
+    ports:
+      - "3306:3306"
+    networks:
+      - projetoaccte-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: projetoaccte-backend-modelo
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+      - PORT=3001
+      - DB_HOST=db
+      - DB_USER=root
+      - DB_PASS=root_password
+      - DB_NAME=backend_database
+      - JWT_SECRET=27ac8e941bb6480381a3085091d1128f
+    volumes:
+      - ./backend/src:/app/src
+    networks:
+      - projetoaccte-network
+    restart: unless-stopped
+    depends_on:
+      - db
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: projetoaccte-frontend-modelo
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://backend:3001
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/package.json:/app/package.json
+    networks:
+      - projetoaccte-network
+    restart: unless-stopped
+
+networks:
+  projetoaccte-network:
+    driver: bridge
